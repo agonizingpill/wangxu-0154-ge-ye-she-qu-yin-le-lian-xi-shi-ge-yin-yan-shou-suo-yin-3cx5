@@ -1,5 +1,10 @@
 """业务命令和角色边界。"""
-from domain import room, report, change, generation, route
+from domain import room, report, change, generation, route, rehearsal
+
+# 排练场次灰度层：值班员（operator）登记排练单并执行名额/停发操作，
+# 与既有运营命令一致；查询对三角色开放。
+_REHEARSAL_READ = ('viewer', 'operator', 'admin')
+_REHEARSAL_WRITE = ('operator', 'admin')
 
 OPERATIONS = {
     'register-room': (room.register_room, ('admin',)),
@@ -48,6 +53,110 @@ OPERATIONS = {
     'generation-bindings': (route.generation_bindings, ('operator', 'admin')),
     'shift-traffic': (route.shift_traffic, ('admin',)),
     'search-reports': (route.search_reports, ('viewer', 'operator', 'admin')),
+
+    # ---- 当晚排练单：场号 / 场馆 / 曲目登记 -------------------------------
+    'open-rehearsal-night': (rehearsal.open_night, _REHEARSAL_WRITE),
+    'open-night': (rehearsal.open_night, _REHEARSAL_WRITE),
+    'open-evening': (rehearsal.open_night, _REHEARSAL_WRITE),
+    'register-rehearsal-night': (rehearsal.open_night, _REHEARSAL_WRITE),
+    'night-record': (rehearsal.night_record, _REHEARSAL_READ),
+    'evening-record': (rehearsal.night_record, _REHEARSAL_READ),
+    'night-status': (rehearsal.trial_status, _REHEARSAL_READ),
+    'trial-status': (rehearsal.trial_status, _REHEARSAL_READ),
+    'rollout-status': (rehearsal.trial_status, _REHEARSAL_READ),
+    'rehearsal-rollout': (rehearsal.trial_status, _REHEARSAL_READ),
+
+    'register-rehearsal': (rehearsal.register_rehearsal, _REHEARSAL_WRITE),
+    'register-rehearsal-session': (rehearsal.register_rehearsal, _REHEARSAL_WRITE),
+    'register-session': (rehearsal.register_rehearsal, _REHEARSAL_WRITE),
+    'register-show': (rehearsal.register_rehearsal, _REHEARSAL_WRITE),
+    'rehearsal-register': (rehearsal.register_rehearsal, _REHEARSAL_WRITE),
+    'add-rehearsal': (rehearsal.register_rehearsal, _REHEARSAL_WRITE),
+    'list-rehearsals': (rehearsal.rehearsal_list, _REHEARSAL_READ),
+    'register-rehearsals': (rehearsal.register_many, _REHEARSAL_WRITE),
+    'load-rehearsal-list': (rehearsal.register_many, _REHEARSAL_WRITE),
+    'import-rehearsals': (rehearsal.register_many, _REHEARSAL_WRITE),
+    'rehearsal-list-import': (rehearsal.register_many, _REHEARSAL_WRITE),
+
+    'rehearsal-record': (rehearsal.rehearsal_record, _REHEARSAL_READ),
+    'session-record': (rehearsal.rehearsal_record, _REHEARSAL_READ),
+    'show-record': (rehearsal.rehearsal_record, _REHEARSAL_READ),
+    'rehearsal-get': (rehearsal.rehearsal_record, _REHEARSAL_READ),
+    'rehearsal-list': (rehearsal.rehearsal_list, _REHEARSAL_READ),
+    'rehearsals': (rehearsal.rehearsal_list, _REHEARSAL_READ),
+    'session-list': (rehearsal.rehearsal_list, _REHEARSAL_READ),
+    'sessions': (rehearsal.rehearsal_list, _REHEARSAL_READ),
+    'rehearsal-inventory': (rehearsal.rehearsal_list, _REHEARSAL_READ),
+    'evening-program': (rehearsal.rehearsal_list, _REHEARSAL_READ),
+
+    # ---- 四场排练的名额裁决与覆盖度查询 -----------------------------------
+    'plan-trial-allocation': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'plan-trial': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'trial-plan': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'trial-allocation': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'plan-trials': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'recommend-trial': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'allocation-plan': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'trial-allocation-plan': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'rehearsal-plan': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'rehearsal-allocation': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'choose-trial-sessions': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'select-trial-sessions': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'trial-selection': (rehearsal.plan_allocation, _REHEARSAL_READ),
+    'trial-coverage': (rehearsal.coverage, _REHEARSAL_READ),
+    'rehearsal-coverage': (rehearsal.coverage, _REHEARSAL_READ),
+    'coverage-summary': (rehearsal.coverage, _REHEARSAL_READ),
+    'venue-piece-coverage': (rehearsal.coverage, _REHEARSAL_READ),
+
+    # ---- 名额落实、版次粘滞与开排 ----------------------------------------
+    'allocate-trial': (rehearsal.allocate, _REHEARSAL_WRITE),
+    'allocate-rehearsal': (rehearsal.allocate, _REHEARSAL_WRITE),
+    'allocate-trials': (rehearsal.allocate, _REHEARSAL_WRITE),
+    'assign-trial': (rehearsal.allocate, _REHEARSAL_WRITE),
+    'assign-rehearsal': (rehearsal.allocate, _REHEARSAL_WRITE),
+    'assign-trial-slots': (rehearsal.allocate, _REHEARSAL_WRITE),
+    'apply-trial-plan': (rehearsal.allocate, _REHEARSAL_WRITE),
+    'trial-allocate': (rehearsal.allocate, _REHEARSAL_WRITE),
+    'set-trial-plan': (rehearsal.allocate, _REHEARSAL_WRITE),
+    'pin-rehearsal-version': (rehearsal.pin_version, _REHEARSAL_WRITE),
+    'assign-session-version': (rehearsal.pin_version, _REHEARSAL_WRITE),
+    'assign-rehearsal-version': (rehearsal.pin_version, _REHEARSAL_WRITE),
+    'bind-session-version': (rehearsal.pin_version, _REHEARSAL_WRITE),
+    'pin-session': (rehearsal.pin_version, _REHEARSAL_WRITE),
+    'start-rehearsal': (rehearsal.start_rehearsal, _REHEARSAL_WRITE),
+    'start-session': (rehearsal.start_rehearsal, _REHEARSAL_WRITE),
+    'begin-rehearsal': (rehearsal.start_rehearsal, _REHEARSAL_WRITE),
+    'open-rehearsal': (rehearsal.start_rehearsal, _REHEARSAL_WRITE),
+    'rehearsal-start': (rehearsal.start_rehearsal, _REHEARSAL_WRITE),
+    'finish-rehearsal': (rehearsal.finish_rehearsal, _REHEARSAL_WRITE),
+    'end-rehearsal': (rehearsal.finish_rehearsal, _REHEARSAL_WRITE),
+
+    # ---- 中途停发试用名额 -------------------------------------------------
+    'stop-trial-issuance': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'stop-rollout': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'stop-evening': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'stop-trials': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'stop-trial-rollout': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'freeze-trial': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'freeze-trials': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'freeze-rollout': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'halt-trial-issuance': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'stop-trial-quota': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+    'pause-trial': (rehearsal.stop_issuance, _REHEARSAL_WRITE),
+
+    # ---- 琴谱架按场号查询与耗时核验 --------------------------------------
+    'rehearsal-search': (rehearsal.rehearsal_search, _REHEARSAL_READ),
+    'session-search': (rehearsal.rehearsal_search, _REHEARSAL_READ),
+    'search-session': (rehearsal.rehearsal_search, _REHEARSAL_READ),
+    'stand-search': (rehearsal.rehearsal_search, _REHEARSAL_READ),
+    'search-session-reports': (rehearsal.rehearsal_search, _REHEARSAL_READ),
+    'rehearsal-latency': (rehearsal.latency_report, _REHEARSAL_READ),
+    'search-latency': (rehearsal.latency_report, _REHEARSAL_READ),
+    'query-latency-report': (rehearsal.latency_report, _REHEARSAL_READ),
+    'performance-report': (rehearsal.latency_report, _REHEARSAL_READ),
+
+    # ---- 故事样例一键装载 -------------------------------------------------
+    'load-rehearsal-story': (rehearsal.load_story, _REHEARSAL_WRITE),
 }
 
 # Business decisions must be recomputed against current revisions and controls.

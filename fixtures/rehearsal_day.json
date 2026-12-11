@@ -1,0 +1,51 @@
+{
+  "night": "2026-12-11-evening",
+  "quota": 2,
+  "priority": "halls",
+  "night_config": {
+    "total_sessions": 120,
+    "trial_quota": 60,
+    "stands_per_session": 4,
+    "live_generation": "base",
+    "gray_generation": "next"
+  },
+  "special": [
+    {
+      "session": "east-farewell-1",
+      "centre": "东馆",
+      "piece": "送别",
+      "ordinal": 1,
+      "stands": 4,
+      "promised": true
+    },
+    {
+      "session": "east-jasmine",
+      "centre": "东馆",
+      "piece": "茉莉花",
+      "ordinal": 2,
+      "stands": 4
+    },
+    {
+      "session": "west-farewell",
+      "centre": "西馆",
+      "piece": "送别",
+      "ordinal": 3,
+      "stands": 4
+    },
+    {
+      "session": "east-farewell-2",
+      "centre": "东馆",
+      "piece": "送别",
+      "ordinal": 4,
+      "stands": 4
+    }
+  ],
+  "fillers": {
+    "count": 116,
+    "prefix": "R",
+    "centres": ["东馆", "西馆"],
+    "pieces": ["送别", "茉莉花"]
+  },
+  "query": "quiet cello",
+  "words": ["quiet", "cello"]
+}

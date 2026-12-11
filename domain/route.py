@@ -1,5 +1,6 @@
 """灰度线上查询与回滚。"""
 from domain.inputs import fail, integer, one, rows, text
+from domain.search import query_generation
 
 
 def open_route(conn, body, role):
@@ -121,7 +122,6 @@ def generation_bindings(conn, body, role):
 
 from hashlib import sha256
 from domain.generation import tokenize
-from domain.report import current
 
 
 def shift_traffic(conn,body,role):
@@ -136,19 +136,30 @@ def shift_traffic(conn,body,role):
     return route_record(conn,body,role)
 
 
+def _session_key(body):
+    for key in ("session", "session_id", "rehearsal", "rehearsal_id",
+                "rehearsal_session", "show", "show_id", "slot", "slot_id",
+                "program_session", "场号", "场次"):
+        value = body.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 def search_reports(conn,body,role):
-    route=route_record(conn,body,role); words=tokenize(text(body,'query')); visitor=text(body,'visitor')
+    query = text(body,'query')
+    words = tokenize(query)
+    session_key = _session_key(body)
+    if session_key is not None:
+        # 场号粘滞路由：同一排练的任一台琴谱架都读排练单上钉住的版次，
+        # 与 visitor/stand 哈希桶和后续切流无关。
+        from domain.rehearsal import search_by_session
+        return search_by_session(conn, body, session_key, words)
+
+    route=route_record(conn,body,role); visitor=text(body,'visitor')
     bucket=int.from_bytes(sha256((route['salt']+':'+visitor).encode()).digest()[:4],'big')%100
     generation=route['gray_generation'] if bucket<route['percent'] else route['live_generation']
     if route['state']!='active' or not words:
         return {'generation':generation,'documents':[],'reason':'not_searchable'}
-    scores={}
-    for term in words:
-        for row in rows(conn,'SELECT report,revision FROM postings WHERE generation=? AND term=? ORDER BY report',(generation,term)):
-            item=current(conn,row['report'])
-            if not item or item['revision']!=row['revision']:
-                continue
-            key=row['report']
-            scores.setdefault(key,{'report':key,'room':item['room'],'reading':item['reading'],'matches':0})['matches']+=1
-    documents=sorted(scores.values(),key=lambda x:(-x['matches'],x['reading'],x['report']))[:20]
+    documents=query_generation(conn,generation,words)
     return {'generation':generation,'documents':documents,'reason':'matched' if documents else 'no_current_report'}

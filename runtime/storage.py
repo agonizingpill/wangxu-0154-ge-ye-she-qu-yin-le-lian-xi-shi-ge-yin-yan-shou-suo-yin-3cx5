@@ -3,11 +3,18 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import sqlite3
+import threading
 
 from runtime.errors import BusinessError
 
 BASE = Path(__file__).resolve().parents[1]
 DOMAIN = BASE / "domain"
+
+# A file database only needs migration checks once per process; every later
+# connection to the same path reuses the applied schema. The per-command audit
+# writes still commit independently, so this does not weaken transactionality.
+_INITIALIZED_PATHS = set()
+_INIT_LOCK = threading.Lock()
 
 
 def location():
@@ -56,7 +63,8 @@ def initialize(conn):
 
 def connect(path=None):
     path = Path(path) if path is not None else location()
-    if str(path) != ":memory:":
+    memory = str(path) == ":memory:"
+    if not memory:
         path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, timeout=8)
     conn.row_factory = sqlite3.Row
@@ -64,7 +72,16 @@ def connect(path=None):
         conn.execute("PRAGMA busy_timeout=8000")
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("PRAGMA journal_mode=WAL")
-        initialize(conn)
+        # WAL plus NORMAL keeps commit atomic and crash-safe without an fsync
+        # per transaction, which matters for the 8ms query budget.
+        conn.execute("PRAGMA synchronous=NORMAL")
+        key = None if memory else str(path.resolve())
+        if key is None or key not in _INITIALIZED_PATHS:
+            with _INIT_LOCK:
+                if key is None or key not in _INITIALIZED_PATHS:
+                    initialize(conn)
+                    if key is not None:
+                        _INITIALIZED_PATHS.add(key)
     except BaseException:
         conn.close()
         raise
